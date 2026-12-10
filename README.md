@@ -6,6 +6,10 @@ Software Factory turns engineering work into an orchestrated, observable workflo
 
 It brings project collaboration, coding-agent execution, workflow orchestration, repository knowledge, and engineering governance into one platform.
 
+Software Factory is not intended to be just another chat interface wrapped around a language model. It is an engineering workspace in which AI coding tools become connected execution components. The platform gives those tools a project, repository, task, working branch, execution context, and a review path. This makes it possible to move from an instruction such as *"add an API endpoint and update the tests"* to a traceable engineering run whose output can be inspected.
+
+The central idea is to separate **what needs to be done** from **which coding agent performs the work**. A task describes the desired outcome. The orchestration layer decides which configured runtime is suitable, prepares the workspace, supplies relevant context, monitors execution, and collects the result. This abstraction makes the system extensible: different agent CLIs and local runtimes can participate without changing the task and workflow model.
+
 > **Project status:** The core platform is implemented, with multi-agent orchestration, document RAG, repository knowledge ingestion, notifications, audit visibility, and execution tracing. Some capabilities remain intentionally limited; see [Implementation status](#implementation-status) and [Known limitations](#known-limitations).
 
 ## Contents
@@ -37,6 +41,81 @@ Software Factory is designed around a simple engineering loop:
 7. Push the resulting branch and create a real GitHub pull request when the Git integration is configured.
 
 The platform is built to report actual execution outcomes. A task is not marked successful simply because an agent was invoked; completion depends on the runtime's reported result. Missing credentials, unavailable services, failed tests, and unsuccessful Git operations are surfaced as real failures or unavailable states.
+
+## The problem Software Factory addresses
+
+AI coding assistants are useful, but using several of them in a real software project creates operational problems:
+
+- **Fragmented tools:** developers switch between coding-agent CLIs, terminals, Git clients, issue trackers, and project documentation.
+- **No shared execution model:** each agent has its own invocation style, configuration, output format, and limitations.
+- **Weak task traceability:** a prompt and an agent response do not necessarily tell a team which files changed, which tests ran, or why a task failed.
+- **Limited coordination:** larger engineering tasks need dependencies, parallel work, shared context, and controlled handoffs.
+- **Missing project context:** agents need repository structure and relevant technical documentation, not just the latest prompt.
+- **Governance requirements:** teams need authentication, project-level permissions, credential handling, audit visibility, and reviewable changes.
+
+Software Factory addresses these problems by placing an orchestration and project-workspace layer around coding-agent runtimes. It does not replace the underlying agents. Instead, it provides a consistent way to configure, invoke, coordinate, observe, and review their work.
+
+## A mental model: the Factory as an engineering control plane
+
+Think of the platform as five cooperating layers:
+
+1. **Workspace layer —** organizations, memberships, projects, repository connections, and permissions define where engineering work belongs.
+2. **Task layer —** tasks and workflows describe the requested outcome, dependencies, execution constraints, and expected deliverables.
+3. **Orchestration layer —** the Factory Supervisor selects eligible runtimes, schedules independent work, passes context between dependent steps, and handles configured retries or handoffs.
+4. **Execution layer —** runtime adapters invoke the selected coding agent against a real Git worktree and branch. The platform captures output and resulting changes.
+5. **Knowledge and governance layer —** repository structure, document retrieval, audit records, notifications, and review surfaces help make execution understandable and controllable.
+
+This separation is important. The orchestration layer should not need to know every provider-specific command, and a runtime adapter should not own project permissions or workflow scheduling. Each component has a focused responsibility.
+
+## Example: from a task to a reviewed change
+
+Imagine a developer asks:
+
+> Add pagination to the customers endpoint, update the API documentation, and add tests.
+
+A typical Software Factory run follows this path:
+
+1. The developer creates the task inside a project that is connected to a Git repository.
+2. The backend verifies the user's project permissions and checks that the requested runtime is configured and available.
+3. The execution service prepares a task-specific branch and Git worktree so the agent can work without directly modifying the developer's main working tree.
+4. The selected adapter invokes the coding agent with the task instructions and relevant project context.
+5. The agent's output is streamed to the frontend. The execution record retains status and output so the run can be inspected.
+6. When execution finishes, the platform collects the Git diff. Supported test commands can be run against the task worktree.
+7. The developer reviews the changed files and test outcome. If GitHub credentials and repository permissions are configured, the branch can be pushed and a pull request created.
+
+The important distinction is that the platform records the engineering artifacts around the agent response: the task, runtime, worktree, output, diff, validation result, and delivery state. A successful model invocation alone is not treated as proof that the requested software change is complete.
+
+## Understanding tasks versus workflows
+
+A **task** is one unit of engineering work. It has an instruction, project context, execution configuration, status, and resulting changes. Tasks are useful for focused work such as fixing a bug, adding a feature, refactoring a module, or writing tests.
+
+A **workflow** coordinates multiple tasks that together deliver a larger outcome. Each step can depend on earlier steps. For example:
+
+```text
+Analyse the existing API
+          |
+          v
+Implement the endpoint
+          |
+          v
+Update API documentation
+          |
+          v
+Add and run tests
+          |
+          v
+Review the resulting changes
+```
+
+Steps that do not depend on each other can be scheduled in parallel. Steps with dependencies wait for prerequisite work and can receive its output as context. The workflow layer therefore provides coordination beyond simply launching several independent chat sessions.
+
+## Why runtime adapters matter
+
+Different coding agents have different installation requirements, command-line interfaces, authentication methods, capabilities, and output behavior. The runtime adapter interface gives the rest of the platform a common integration point.
+
+The platform can validate a runtime connection, invoke it with task context, stream or collect its output, and report its execution result through a consistent application-level contract. Adding another supported runtime should primarily require an adapter and its configuration rather than a redesign of the task system.
+
+Runtime availability is environment-dependent. A runtime listed in the platform is not automatically installed or authenticated on every machine. Users must configure the corresponding CLI, endpoint, credentials, and permissions before that runtime can execute work.
 
 ## Core capabilities
 
@@ -91,13 +170,17 @@ Provider-native session IDs are not currently available across the supported ada
 
 ### Repository knowledge graph
 
-Neo4j stores project and repository knowledge, including platform entities and parsed source-code structure.
+The repository knowledge graph is intended to give the platform a structural view of a codebase rather than treating source files as unrelated text. Neo4j stores project and repository knowledge, including platform entities and parsed source-code structure.
+
+For supported source files, ingestion discovers files and top-level symbols, then records relationships such as imports, dependencies within a repository, and recognized test-to-source mappings. This creates a navigable representation of how parts of a repository relate to one another. It can support future context selection and code navigation features; it should not be confused with a fully autonomous code-understanding engine.
 
 The repository ingestion pipeline supports Python and TypeScript/JavaScript parsing, including file and top-level symbol discovery, import relationships, same-repository dependency edges, and recognized test-to-source mappings. Graph access is scoped through authenticated project context.
 
 ### Document retrieval (RAG)
 
-The document-knowledge pipeline provides project-scoped retrieval-augmented context for task execution:
+Repository structure answers questions such as *which module imports this file?* Project documentation answers a different question: *what conventions, decisions, and domain rules should an agent follow?*
+
+The document-knowledge pipeline provides project-scoped retrieval-augmented context for task execution. It makes selected project knowledge searchable and supplies relevant passages alongside a task, instead of requiring users to paste all background material into every instruction:
 
 - Ingest plain text and Markdown content through the API.
 - Split content into chunks.
@@ -108,6 +191,10 @@ The document-knowledge pipeline provides project-scoped retrieval-augmented cont
 The current ingestion API is for text/Markdown content; it is not a general-purpose PDF or office-document parser.
 
 ### Collaboration and governance
+
+AI-generated changes still need the same access control and review discipline as changes written by a developer. Authentication and role checks define who can access a project and its operations. Audit records and execution traces help explain what happened during a run, while notifications and presence features support collaboration in the workspace.
+
+Implemented collaboration and governance capabilities include:
 
 - Live project presence via WebSockets.
 - Persistent notifications with live delivery for task outcomes.
@@ -435,6 +522,20 @@ For architecture and implementation detail, start here:
 | [Engineering handover](audit/10-ENGINEERING_HANDOVER_SUMMARY.md) | Handover narrative |
 | [Implementation changelog](audit/11-IMPLEMENTATION_CHANGELOG.md) | Chronological implementation record |
 
-## License
+## Ownership & Attribution
+
+**Software Factory** is an independent software product conceived, designed, and developed by **Aditya Jagtap**.
+
+The project, including its original architecture, implementation, product design, documentation, and associated branding, is owned by Aditya Jagtap unless otherwise stated.
+
+**Product:** Software Factory  
+**Created and maintained by:** Aditya Jagtap  
+**Copyright:** © 2026 Aditya Jagtap. All rights reserved.
+
+The name *Software Factory* and its associated branding are used as the product identity of this project.
+
+For permissions, collaboration, or licensing enquiries, please contact the repository owner.
+
+> This repository is currently published without an open-source license. All rights are reserved.
 
 No license file is currently present in the repository. Unless a license is added, the project should be treated as **all rights reserved**; do not assume it is open source.

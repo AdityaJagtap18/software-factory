@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "frontend", "run", "start"],
       "port": 4200
+    },
+    {
+      "name": "knowledge-graph-explorer",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "project-knowledge-graph/explorer", "run", "dev"],
+      "port": 5183
     }
   ]
 }

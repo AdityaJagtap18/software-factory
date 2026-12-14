@@ -1,0 +1,159 @@
+{
+  "schema_version": "1.0.0",
+  "total_nodes": 195,
+  "total_edges": 350,
+  "node_counts_by_type": {
+    "Project": 1,
+    "SubProject": 3,
+    "Subsystem": 7,
+    "Backend": 1,
+    "Component": 22,
+    "Middleware": 1,
+    "Database": 2,
+    "DataModel": 29,
+    "Service": 32,
+    "ExternalAPI": 1,
+    "DesignDecision": 2,
+    "LLM": 4,
+    "AIProvider": 2,
+    "Container": 3,
+    "Limitation": 3,
+    "EmbeddingModel": 1,
+    "RAGPipeline": 1,
+    "VectorStore": 1,
+    "Prompt": 1,
+    "Controller": 16,
+    "SecurityControl": 1,
+    "FailureScenario": 1,
+    "Test": 27,
+    "Module": 1,
+    "TechnicalDebt": 1,
+    "Requirement": 14,
+    "Deployment": 1,
+    "Worker": 1,
+    "CIWorkflow": 1,
+    "TradeOff": 2,
+    "InterviewTopic": 12
+  },
+  "node_counts_by_category": {
+    "project": 11,
+    "architecture": 73,
+    "data": 32,
+    "infrastructure": 7,
+    "engineering_knowledge": 63,
+    "ai": 9
+  },
+  "relationship_counts_by_type": {
+    "CONTAINS": 14,
+    "DEPENDS_ON": 90,
+    "PROTECTED_BY": 14,
+    "STORES_IN": 30,
+    "RELATED_TO": 65,
+    "IMPLEMENTS": 24,
+    "CALLS": 40,
+    "WRITES_TO": 2,
+    "READS_FROM": 4,
+    "COMMUNICATES_WITH": 1,
+    "CONSUMES": 4,
+    "JUSTIFIED_BY": 2,
+    "IMPLEMENTED_IN": 6,
+    "HAS_LIMITATION": 15,
+    "PRODUCES": 2,
+    "HANDLES_FAILURE": 2,
+    "TESTED_BY": 27,
+    "TRIGGERS": 1,
+    "HAS_TRADEOFF": 7
+  },
+  "implementation_status_distribution_nodes": {
+    "PARTIALLY_IMPLEMENTED": 20,
+    "IMPLEMENTED": 162,
+    "PLANNED": 12,
+    "UNVERIFIED": 1
+  },
+  "implementation_status_distribution_edges": {
+    "IMPLEMENTED": 347,
+    "PARTIALLY_IMPLEMENTED": 3
+  },
+  "implemented_vs_planned": {
+    "implemented": 162,
+    "partially_implemented": 20,
+    "planned": 12,
+    "unverified": 1
+  },
+  "low_confidence_nodes_count": 1,
+  "low_confidence_nodes": [
+    "test.no_frontend_tests"
+  ],
+  "isolated_nodes": [],
+  "most_connected_nodes": [
+    {
+      "id": "db.postgres",
+      "degree": 33
+    },
+    {
+      "id": "backend.main",
+      "degree": 19
+    },
+    {
+      "id": "frontend.layout_shell",
+      "degree": 18
+    },
+    {
+      "id": "model.task",
+      "degree": 15
+    },
+    {
+      "id": "security.rbac",
+      "degree": 14
+    },
+    {
+      "id": "service.task_execution",
+      "degree": 13
+    },
+    {
+      "id": "model.project",
+      "degree": 11
+    },
+    {
+      "id": "service.agent_runtime_adapters",
+      "degree": 11
+    },
+    {
+      "id": "sub.backend",
+      "degree": 9
+    },
+    {
+      "id": "model.organization",
+      "degree": 9
+    },
+    {
+      "id": "debt.mock_data_service",
+      "degree": 9
+    },
+    {
+      "id": "model.repository_connection",
+      "degree": 8
+    },
+    {
+      "id": "service.document_retrieval",
+      "degree": 8
+    },
+    {
+      "id": "service.knowledge_graph",
+      "degree": 8
+    },
+    {
+      "id": "db.neo4j",
+      "degree": 8
+    }
+  ],
+  "max_dependency_depth": 6,
+  "potential_circular_dependencies": [],
+  "validation": {
+    "errors": [],
+    "warnings": [
+      "24 nodes have no explicit evidence array (rely on source_files/notes instead): ['core.database', 'service.agent_runtime_base', 'service.agent_runtime_registry', 'service.git_provider_base', 'infra.github_api', 'infra.docker_engine', 'data.vector_store', 'frontend.layout_shell', 'infra.backend_dockerfile', 'infra.frontend_dockerfile', 'infra.alembic', 'infra.ci', 'interview.project_design', 'interview.architecture', 'interview.backend', 'interview.frontend', 'interview.databases', 'interview.ai_ml', 'interview.security', 'interview.performance', 'interview.scalability', 'interview.reliability', 'interview.deployment', 'interview.tradeoffs']"
+    ],
+    "passed": true
+  }
+}
